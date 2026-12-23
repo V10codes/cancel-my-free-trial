@@ -18,6 +18,7 @@ export const Level11TermsOfService: React.FC<LevelProps> = ({ onWin, onPenalty }
   const boxRef = useRef<HTMLDivElement | null>(null);
   const lastTopRef = useRef(0);
   const lastTimeRef = useRef(Date.now());
+  const lockedUntilRef = useRef(0);
   const [reachedBottom, setReachedBottom] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const [warning, setWarning] = useState('Scroll slowly to the bottom to prove you read every word.');
@@ -27,6 +28,18 @@ export const Level11TermsOfService: React.FC<LevelProps> = ({ onWin, onPenalty }
     if (!el || reachedBottom) return;
 
     const now = Date.now();
+
+    // After a penalty, hold at the top until scrolling pauses, so one long flick costs one penalty
+    if (now < lockedUntilRef.current) {
+      if (el.scrollTop > 0) {
+        lockedUntilRef.current = now + 300;
+        el.scrollTop = 0;
+      }
+      lastTopRef.current = 0;
+      lastTimeRef.current = now;
+      return;
+    }
+
     const dt = Math.max(16, now - lastTimeRef.current);
     const dy = el.scrollTop - lastTopRef.current;
     const speedPxPerSec = (dy / dt) * 1000;
@@ -37,6 +50,7 @@ export const Level11TermsOfService: React.FC<LevelProps> = ({ onWin, onPenalty }
     if (dy > 0 && speedPxPerSec > 1300) {
       el.scrollTop = 0;
       lastTopRef.current = 0;
+      lockedUntilRef.current = now + 300;
       setWarning('🚨 TOO FAST! You couldn’t possibly have read Section 4! Resetting to top!');
       onPenalty(5, 'Scrolled too fast through the Terms of Cancellation!');
       return;

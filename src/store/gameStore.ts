@@ -16,6 +16,7 @@ interface GameState {
   timeRemainingMs: number;
   timeSpeedMultiplier: number;
   currentLevelIndex: number;
+  levelToken: number; // unique per level played; lets nextLevel ignore stale or repeated wins
   levelOrder: number[]; // indices into LEVELS (0..14), always followed by 15 (Boss)
   shuffleEnabled: boolean;
   penaltiesCount: number;
@@ -29,7 +30,7 @@ interface GameState {
   startGame: (shuffle?: boolean) => void;
   startBossOnly: () => void;
   tick: (deltaMs: number) => void;
-  nextLevel: () => void;
+  nextLevel: (token: number) => void;
   addPenalty: (seconds: number, reason: string, isConfirmshame?: boolean) => void;
   setTimeMultiplier: (mult: number) => void;
   toggleMute: () => void;
@@ -56,6 +57,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   timeRemainingMs: INITIAL_TIME_MS,
   timeSpeedMultiplier: 1,
   currentLevelIndex: 0,
+  levelToken: 0,
   levelOrder: buildOrder(false),
   shuffleEnabled: false,
   penaltiesCount: 0,
@@ -75,6 +77,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       timeRemainingMs: INITIAL_TIME_MS,
       timeSpeedMultiplier: 1,
       currentLevelIndex: 0,
+      levelToken: get().levelToken + 1,
       levelOrder: buildOrder(useShuffle),
       shuffleEnabled: useShuffle,
       penaltiesCount: 0,
@@ -93,6 +96,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       timeRemainingMs: 3 * 60 * 1000, // 3:00 boss rush
       timeSpeedMultiplier: 1,
       currentLevelIndex: 15,
+      levelToken: get().levelToken + 1,
       levelOrder: buildOrder(false),
       penaltiesCount: 0,
       totalPenaltySeconds: 0,
@@ -115,8 +119,10 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
   },
 
-  nextLevel: () => {
+  nextLevel: (token) => {
     const state = get();
+    // Ignore double-clicks during the exit animation and delayed wins that land after the clock ran out
+    if (state.phase !== 'playing' || token !== state.levelToken) return;
     sound.stopHoldMusic();
     if (state.currentLevelIndex >= state.levelOrder.length - 1) {
       sound.playVictory();
@@ -125,6 +131,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       sound.playLevelClear();
       set({
         currentLevelIndex: state.currentLevelIndex + 1,
+        levelToken: state.levelToken + 1,
         timeSpeedMultiplier: 1,
       });
     }
