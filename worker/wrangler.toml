@@ -1,0 +1,7 @@
+name = "cancel-my-free-trial-chad"
+main = "src/index.ts"
+compatibility_date = "2026-01-01"
+
+[vars]
+DAILY_REQUEST_CAP = "2000"
+ALLOWED_ORIGIN = "*"
