@@ -2,6 +2,11 @@
 
 A comedy browser game where you race a 10-minute countdown clock to cancel your fictional **StreamMax Ultra+™** free trial ($49.99/mo forever) through **15 levels of absurd dark patterns**, ending with the **Retention Chad** boss fight.
 
+## Live Demo
+
+- **Cloudflare Workers:** https://cancel-my-free-trial.rainyday27.workers.dev
+- **GitHub Pages:** https://v10codes.github.io/cancel-my-free-trial/
+
 ## Run Locally
 
 ```bash
@@ -15,7 +20,7 @@ npm run dev
 npm run build
 ```
 
-This outputs a static site in `dist/` ready for **Cloudflare Pages**, **Vercel**, or **Netlify**.
+This outputs a static site in `dist/` ready for **Cloudflare Workers / Pages**, **GitHub Pages**, **Vercel**, or **Netlify**.
 
 ## Optional: Enable Live AI Retention Chad (Cloudflare Worker + Gemini Flash-Lite)
 
@@ -28,4 +33,4 @@ By default, Retention Chad uses the built-in **Scripted Chad** engine so the gam
    npx wrangler secret put GEMINI_API_KEY
    npx wrangler deploy
    ```
-2. Set `VITE_CHAD_API_URL=https://<your-worker>.workers.dev` in your Cloudflare Pages environment variables (or local `.env`) and rebuild.
+2. Set `VITE_CHAD_API_URL=https://<your-worker>.workers.dev` in your Cloudflare environment variables (or local `.env`) and rebuild.
