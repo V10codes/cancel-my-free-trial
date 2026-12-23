@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { GameHeader } from './components/GameHeader';
 import { IntroScreen } from './components/IntroScreen';
@@ -11,6 +11,7 @@ export const App: React.FC = () => {
   const {
     phase,
     currentLevelIndex,
+    levelToken,
     levelOrder,
     tick,
     nextLevel,
@@ -31,6 +32,19 @@ export const App: React.FC = () => {
     return () => clearInterval(id);
   }, [phase, tick]);
 
+  // Replay the shake on each penalty without remounting <main>, so the level keeps its progress
+  const mainRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    const el = mainRef.current;
+    if (!el || shakeNonce === 0) return;
+    el.classList.remove('screen-shake');
+    void el.offsetWidth; // force a reflow so the CSS animation restarts
+    el.classList.add('screen-shake');
+  }, [shakeNonce]);
+
+  // Must stay stable between timer ticks: levels use onWin as an effect dependency
+  const handleWin = useCallback(() => nextLevel(levelToken), [nextLevel, levelToken]);
+
   const activeLevelIdx = levelOrder[currentLevelIndex] ?? 0;
   const activeLevel = LEVELS[activeLevelIdx];
   const LevelComponent = activeLevel.component;
@@ -39,7 +53,7 @@ export const App: React.FC = () => {
     <div className="app-shell">
       <GameHeader />
 
-      <main key={shakeNonce} className={`main-stage ${shakeNonce > 0 ? 'screen-shake' : ''}`}>
+      <main ref={mainRef} className="main-stage">
         {phase === 'intro' && <IntroScreen />}
         {phase === 'won' && <WinScreen />}
         {phase === 'lost' && <LoseScreen />}
@@ -67,7 +81,7 @@ export const App: React.FC = () => {
                 transition={{ duration: 0.2 }}
               >
                 <LevelComponent
-                  onWin={nextLevel}
+                  onWin={handleWin}
                   onPenalty={addPenalty}
                   setTimeMultiplier={setTimeMultiplier}
                 />
